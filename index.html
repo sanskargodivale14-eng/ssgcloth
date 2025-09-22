@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cloth Store Management</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            padding: 20px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        table, th, td {
+            border: 1px solid #ddd;
+        }
+        th, td {
+            padding: 8px;
+            text-align: center;
+        }
+        .container {
+            width: 80%;
+            margin: 0 auto;
+            background-color: white;
+            padding: 20px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        input, select {
+            padding: 8px;
+            width: 100%;
+            margin: 5px 0;
+        }
+        button {
+            padding: 10px 15px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .total-section {
+            text-align: right;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>Cloth Store Management</h2>
+        
+        <!-- Product List -->
+        <h3>Available Products</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Product ID</th>
+                    <th>Name</th>
+                    <th>Price</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>001</td>
+                    <td>T-shirt</td>
+                    <td>$15</td>
+                </tr>
+                <tr>
+                    <td>002</td>
+                    <td>Jeans</td>
+                    <td>$30</td>
+                </tr>
+                <tr>
+                    <td>003</td>
+                    <td>Jacket</td>
+                    <td>$50</td>
+                </tr>
+                <tr>
+                    <td>004</td>
+                    <td>Shirt</td>
+                    <td>$20</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <!-- Purchase Entry Form -->
+        <h3>Enter Purchase Details</h3>
+        <div class="form-group">
+            <label for="product">Select Product:</label>
+            <select id="product">
+                <option value="001|15">T-shirt - $15</option>
+                <option value="002|30">Jeans - $30</option>
+                <option value="003|50">Jacket - $50</option>
+                <option value="004|20">Shirt - $20</option>
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label for="quantity">Quantity:</label>
+            <input type="number" id="quantity" min="1" value="1">
+        </div>
+
+        <button onclick="addToBill()">Add to Bill</button>
+
+        <!-- Bill Section -->
+        <h3>Bill Entries</h3>
+        <table id="bill-table">
+            <thead>
+                <tr>
+                    <th>Product Name</th>
+                    <th>Quantity</th>
+                    <th>Price</th>
+                    <th>Total</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Bill items will appear here -->
+            </tbody>
+        </table>
+
+        <!-- Total Section -->
+        <div class="total-section">
+            <strong>Total: $<span id="total-price">0</span></strong>
+        </div>
+
+        <button onclick="downloadBill()">Download Bill</button>
+    </div>
+
+    <script>
+        let totalAmount = 0;
+        let billItems = [];
+
+        function addToBill() {
+            const productSelect = document.getElementById('product');
+            const quantityInput = document.getElementById('quantity');
+            const productInfo = productSelect.value.split('|');
+            const productId = productInfo[0];
+            const productPrice = parseFloat(productInfo[1]);
+            const quantity = parseInt(quantityInput.value);
+
+            // Calculate total for this product
+            const total = productPrice * quantity;
+            const productName = productSelect.options[productSelect.selectedIndex].text.split(' - ')[0];
+
+            // Add to bill items array
+            billItems.push({
+                productName,
+                quantity,
+                price: productPrice,
+                total: total
+            });
+
+            // Add row to table
+            const billTable = document.getElementById('bill-table').getElementsByTagName('tbody')[0];
+            const row = billTable.insertRow();
+            row.insertCell(0).innerText = productName;
+            row.insertCell(1).innerText = quantity;
+            row.insertCell(2).innerText = `$${productPrice}`;
+            row.insertCell(3).innerText = `$${total}`;
+            row.insertCell(4).innerHTML = `<button onclick="removeItem(${billItems.length - 1})">Remove</button>`;
+
+            // Update total amount
+            totalAmount += total;
+            document.getElementById('total-price').innerText = totalAmount.toFixed(2);
+        }
+
+        function removeItem(index) {
+            const item = billItems[index];
+            totalAmount -= item.total;
+            billItems.splice(index, 1);
+
+            // Rebuild bill table
+            const billTable = document.getElementById('bill-table').getElementsByTagName('tbody')[0];
+            billTable.innerHTML = '';
+            billItems.forEach((item, idx) => {
+                const row = billTable.insertRow();
+                row.insertCell(0).innerText = item.productName;
+                row.insertCell(1).innerText = item.quantity;
+                row.insertCell(2).innerText = `$${item.price}`;
+                row.insertCell(3).innerText = `$${item.total}`;
+                row.insertCell(4).innerHTML = `<button onclick="removeItem(${idx})">Remove</button>`;
+            });
+
+            // Update total amount
+            document.getElementById('total-price').innerText = totalAmount.toFixed(2);
+        }
+
+        function downloadBill() {
+            let billContent = 'Cloth Store Bill\n\n';
+            billItems.forEach(item => {
+                billContent += `${item.productName} - Quantity: ${item.quantity} - Price: $${item.price} - Total: $${item.total}\n`;
+            });
+            billContent += `\nTotal Amount: $${totalAmount.toFixed(2)}`;
+
+            // Create a Blob and trigger download
+            const blob = new Blob([billContent], { type: 'text/plain' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'bill.txt';
+            link.click();
+        }
+    </script>
+
+</body>
+</html>
